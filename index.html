@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard de Vendas - D3.js</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+      color: #333;
+      padding: 30px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding: 30px;
+      background: linear-gradient(135deg, #1a6dba 0%, #0d4d8c 100%);
+      color: white;
+      border-radius: 15px;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 15px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 1.5rem;
+      opacity: 0.9;
+      font-weight: 300;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 40px;
+      margin-bottom: 40px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .card h2 {
+      margin-bottom: 25px;
+      color: #2c3e50;
+      border-bottom: 3px solid #f0f4f8;
+      padding-bottom: 15px;
+      font-size: 1.8rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 1.1rem;
+    }
+
+    th,
+    td {
+      padding: 18px 20px;
+      text-align: left;
+      border-bottom: 1px solid #eaeef2;
+    }
+
+    th {
+      background-color: #f8fafc;
+      font-weight: 600;
+      color: #2c3e50;
+      font-size: 1.2rem;
+    }
+
+    tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .bar {
+      fill: #4e73df;
+      transition: fill 0.3s ease, opacity 0.3s ease;
+      opacity: 0.9;
+    }
+
+    .bar:hover {
+      fill: #2e59d9;
+      opacity: 1;
+    }
+
+    .axis text {
+      font-size: 14px;
+    }
+
+    .axis path,
+    .axis line {
+      fill: none;
+      stroke: #ddd;
+      shape-rendering: crispEdges;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 14px 28px;
+      background: #4e73df;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1.1rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    button:hover {
+      background: #2e59d9;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .file-upload-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .file-upload-label {
+      display: inline-block;
+      padding: 14px 28px;
+      background: #28a745;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1.1rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .file-upload-label:hover {
+      background: #218838;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    .file-info {
+      font-size: 1.1rem;
+      color: #6c757d;
+      text-align: center;
+    }
+
+    .csv-instructions {
+      background: #e7f3ff;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-left: 4px solid #4e73df;
+    }
+
+    .csv-instructions h3 {
+      color: #2c3e50;
+      margin-bottom: 10px;
+    }
+
+    .csv-instructions code {
+      background: #f8f9fa;
+      padding: 10px;
+      border-radius: 5px;
+      display: block;
+      margin: 10px 0;
+      font-family: 'Courier New', monospace;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 30px;
+      font-size: 1.4rem;
+      color: #6c757d;
+    }
+
+    .total-vendas {
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #2e59d9;
+      margin-top: 20px;
+      padding: 15px;
+      background: #f0f7ff;
+      border-radius: 10px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 50px;
+      padding: 25px;
+      color: #6c757d;
+      border-top: 1px solid #eaeef2;
+      font-size: 1.1rem;
+    }
+
+    .highlight {
+      background: linear-gradient(120deg, #f0f7ff 0%, #e1efff 100%);
+      border-left: 4px solid #4e73df;
+    }
+
+    .bar-label {
+      font-size: 14px;
+      font-weight: 600;
+      fill: #2c3e50;
+    }
+
+    .chart-title {
+      font-size: 1.6rem;
+      text-anchor: middle;
+      font-weight: 600;
+      fill: #2c3e50;
+    }
+
+    .error-message {
+      background: #f8d7da;
+      color: #721c24;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #dc3545;
+    }
+
+    .success-message {
+      background: #d1edff;
+      color: #0c5460;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #4e73df;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>Dashboard de Vendas</h1>
+      <p class="subtitle">Visualização de dados de vendedores e valores de vendas</p>
+    </header>
+
+    <div class="csv-instructions">
+      <h3>Como usar o upload de CSV</h3>
+      <p>Seu arquivo CSV deve ter o seguinte formato:</p>
+      <code>vendedor,valor<br>João Silva,15000<br>Maria Santos,12000<br>...</code>
+      <p>Ou faça o download do <a href="#" id="download-template">modelo de CSV</a> para usar como base.</p>
+    </div>
+
+    <div class="file-upload-container">
+      <label for="file-input" class="file-upload-label">
+        📁 Escolher Arquivo CSV
+      </label>
+      <input type="file" id="file-input" accept=".csv">
+      <div class="file-info" id="file-info">Nenhum arquivo selecionado</div>
+    </div>
+
+    <div class="controls">
+      <button id="loadData">Carregar Dados da API</button>
+      <button id="processCSV" disabled>Processar CSV</button>
+      <button id="sortByName">Ordenar por Nome</button>
+      <button id="sortByValue">Ordenar por Valor</button>
+    </div>
+
+    <div id="message-container"></div>
+
+    <div class="dashboard">
+      <div class="card">
+        <h2>Tabela de Vendas</h2>
+        <div id="table-container">
+          <div class="loading">Carregue dados da API ou um arquivo CSV para exibir as informações</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Gráfico de Vendas</h2>
+        <div id="chart-container">
+          <div class="loading">Carregue dados da API ou um arquivo CSV para visualizar o gráfico</div>
+        </div>
+        <div id="total-vendas" class="total-vendas"></div>
+      </div>
+    </div>
+
+    <footer>
+      <p>Dashboard desenvolvido com D3.js - Suporte para API e arquivos CSV</p>
+    </footer>
+  </div>
+
+  <script>
+    // Elementos do DOM
+    const tableContainer = document.getElementById('table-container');
+    const chartContainer = document.getElementById('chart-container');
+    const totalVendasElement = document.getElementById('total-vendas');
+    const loadDataBtn = document.getElementById('loadData');
+    const processCSVBtn = document.getElementById('processCSV');
+    const sortByNameBtn = document.getElementById('sortByName');
+    const sortByValueBtn = document.getElementById('sortByValue');
+    const fileInput = document.getElementById('file-input');
+    const fileInfo = document.getElementById('file-info');
+    const messageContainer = document.getElementById('message-container');
+    const downloadTemplateLink = document.getElementById('download-template');
+
+    // Dados
+    let salesData = [];
+    let csvData = null;
+
+    // Configurações do gráfico
+    const margin = { top: 40, right: 100, bottom: 60, left: 200 };
+    const width = 900 - margin.left - margin.right;
+    const height = 500 - margin.top - margin.bottom;
+
+    // Função para exibir mensagens
+    function showMessage(message, type = 'info') {
+      messageContainer.innerHTML = `<div class="${type}-message">${message}</div>`;
+      setTimeout(() => {
+        messageContainer.innerHTML = '';
+      }, 5000);
+    }
+
+    // Função para criar e baixar template CSV
+    function downloadCSVTemplate() {
+      const template = 'vendedor,valor\nJoão Silva,15000\nMaria Santos,12000\nPedro Oliveira,18000\nAna Costa,9000\nCarlos Lima,11000';
+      const blob = new Blob([template], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'template-vendas.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    }
+
+    // Função para processar arquivo CSV
+    function processCSVFile(file) {
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        try {
+          const csvText = e.target.result;
+          const rows = csvText.split('\n');
+
+          // Verificar se o CSV tem cabeçalho
+          const header = rows[0].toLowerCase();
+          if (!header.includes('vendedor') || !header.includes('valor')) {
+            showMessage('O arquivo CSV deve ter os cabeçalhos "vendedor" e "valor"', 'error');
+            return;
+          }
+
+          // Processar linhas (pular cabeçalho)
+          const processedData = [];
+          for (let i = 1; i < rows.length; i++) {
+            const row = rows[i].trim();
+            if (row) {
+              const columns = row.split(',');
+              if (columns.length >= 2) {
+                const vendedor = columns[0].trim();
+                const valor = parseFloat(columns[1].trim());
+
+                if (vendedor && !isNaN(valor)) {
+                  processedData.push({
+                    vendedor: vendedor,
+                    valor: valor
+                  });
+                }
+              }
+            }
+          }
+
+          if (processedData.length > 0) {
+            csvData = processedData;
+            processCSVBtn.disabled = false;
+            showMessage(`CSV carregado com sucesso! ${processedData.length} registros encontrados. Clique em "Processar CSV" para visualizar.`, 'success');
+          } else {
+            showMessage('Nenhum dado válido encontrado no arquivo CSV', 'error');
+          }
+        } catch (error) {
+          showMessage('Erro ao processar o arquivo CSV: ' + error.message, 'error');
+        }
+      };
+
+      reader.onerror = function () {
+        showMessage('Erro ao ler o arquivo', 'error');
+      };
+
+      reader.readAsText(file);
+    }
+
+    // Função para carregar dados do CSV
+    function loadCSVData() {
+      if (!csvData || csvData.length === 0) {
+        showMessage('Nenhum dado CSV disponível para processar', 'error');
+        return;
+      }
+
+      salesData = csvData;
+      salesData.sort((a, b) => b.valor - a.valor);
+
+      renderTable();
+      renderChart();
+      updateTotal();
+
+      showMessage(`Dados do CSV processados com sucesso! ${salesData.length} registros carregados.`, 'success');
+    }
+
+    // Função para simular a chamada à API
+    async function fetchData() {
+      return new Promise(resolve => {
+        setTimeout(() => {
+          resolve([
+            { vendedor: "Ana Silva", valor: 12500 },
+            { vendedor: "Carlos Oliveira", valor: 9800 },
+            { vendedor: "Mariana Santos", valor: 15200 },
+            { vendedor: "João Pereira", valor: 7600 },
+            { vendedor: "Fernanda Costa", valor: 11300 },
+            { vendedor: "Ricardo Almeida", valor: 8900 },
+            { vendedor: "Patrícia Lima", valor: 14200 },
+            { vendedor: "Roberto Souza", valor: 10500 }
+          ]);
+        }, 800);
+      });
+    }
+
+    // Função para carregar e exibir os dados da API
+    async function loadAPIData() {
+      tableContainer.innerHTML = '<div class="loading">Carregando dados da API...</div>';
+      chartContainer.innerHTML = '<div class="loading">Carregando dados da API...</div>';
+      totalVendasElement.textContent = '';
+
+      try {
+        salesData = await fetchData();
+        salesData.sort((a, b) => b.valor - a.valor);
+
+        renderTable();
+        renderChart();
+        updateTotal();
+
+        showMessage('Dados da API carregados com sucesso!', 'success');
+      } catch (error) {
+        console.error('Erro ao carregar dados:', error);
+        showMessage('Erro ao carregar dados da API', 'error');
+      }
+    }
+
+    // Função para renderizar a tabela
+    function renderTable() {
+      let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Vendedor</th>
+                            <th>Valor da Venda (R$)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+      salesData.forEach((item, index) => {
+        const rowClass = index < 3 ? 'highlight' : '';
+        tableHTML += `
+                    <tr class="${rowClass}">
+                        <td>${item.vendedor}</td>
+                        <td>${formatCurrency(item.valor)}</td>
+                    </tr>
+                `;
+      });
+
+      tableHTML += `
+                    </tbody>
+                </table>
+            `;
+
+      tableContainer.innerHTML = tableHTML;
+    }
+
+    // Função para renderizar o gráfico
+    function renderChart() {
+      chartContainer.innerHTML = '';
+
+      const svg = d3.select("#chart-container")
+        .append("svg")
+        .attr("width", width + margin.left + margin.right)
+        .attr("height", height + margin.top + margin.bottom)
+        .append("g")
+        .attr("transform", `translate(${margin.left},${margin.top})`);
+
+      // Adicionar título ao gráfico
+      svg.append("text")
+        .attr("class", "chart-title")
+        .attr("x", width / 2)
+        .attr("y", -10)
+        .text("Valores de Venda por Vendedor");
+
+      // Escalas
+      const xScale = d3.scaleLinear()
+        .domain([0, d3.max(salesData, d => d.valor) * 1.1])
+        .range([0, width]);
+
+      const yScale = d3.scaleBand()
+        .domain(salesData.map(d => d.vendedor))
+        .range([0, height])
+        .padding(0.2);
+
+      // Eixos
+      const xAxis = d3.axisBottom(xScale)
+        .tickFormat(d => formatCurrency(d))
+        .tickSizeInner(-height);
+
+      const yAxis = d3.axisLeft(yScale);
+
+      svg.append("g")
+        .attr("class", "x axis")
+        .attr("transform", `translate(0,${height})`)
+        .call(xAxis)
+        .append("text")
+        .attr("x", width / 2)
+        .attr("y", 40)
+        .attr("fill", "#000")
+        .style("text-anchor", "middle")
+        .style("font-size", "16px")
+        .style("font-weight", "600")
+        .text("Valor (R$)");
+
+      svg.append("g")
+        .attr("class", "y axis")
+        .call(yAxis);
+
+      // Barras
+      svg.selectAll(".bar")
+        .data(salesData)
+        .enter()
+        .append("rect")
+        .attr("class", "bar")
+        .attr("x", 0)
+        .attr("y", d => yScale(d.vendedor))
+        .attr("width", d => xScale(d.valor))
+        .attr("height", yScale.bandwidth())
+        .append("title")
+        .text(d => `${d.vendedor}: ${formatCurrency(d.valor)}`);
+
+      // Adicionar valores nas barras
+      svg.selectAll(".bar-label")
+        .data(salesData)
+        .enter()
+        .append("text")
+        .attr("class", "bar-label")
+        .attr("x", d => xScale(d.valor) + 10)
+        .attr("y", d => yScale(d.vendedor) + yScale.bandwidth() / 2)
+        .attr("dy", ".35em")
+        .text(d => formatCurrency(d.valor))
+        .style("font-size", "14px")
+        .style("fill", "#2c3e50");
+    }
+
+    // Função para atualizar o total de vendas
+    function updateTotal() {
+      const total = salesData.reduce((sum, item) => sum + item.valor, 0);
+      totalVendasElement.textContent = `Total de Vendas: ${formatCurrency(total)}`;
+    }
+
+    // Função para formatar valores monetários
+    function formatCurrency(value) {
+      return new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      }).format(value);
+    }
+
+    // Função para ordenar por nome
+    function sortByName() {
+      if (salesData.length === 0) {
+        showMessage('Nenhum dado disponível para ordenar', 'error');
+        return;
+      }
+      salesData.sort((a, b) => a.vendedor.localeCompare(b.vendedor));
+      renderTable();
+      renderChart();
+    }
+
+    // Função para ordenar por valor
+    function sortByValue() {
+      if (salesData.length === 0) {
+        showMessage('Nenhum dado disponível para ordenar', 'error');
+        return;
+      }
+      salesData.sort((a, b) => b.valor - a.valor);
+      renderTable();
+      renderChart();
+    }
+
+    // Event Listeners
+    loadDataBtn.addEventListener('click', loadAPIData);
+    processCSVBtn.addEventListener('click', loadCSVData);
+    sortByNameBtn.addEventListener('click', sortByName);
+    sortByValueBtn.addEventListener('click', sortByValue);
+    downloadTemplateLink.addEventListener('click', downloadCSVTemplate);
+
+    fileInput.addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (file) {
+        if (file.type === 'text/csv' || file.name.endsWith('.csv')) {
+          fileInfo.textContent = `Arquivo selecionado: ${file.name}`;
+          processCSVFile(file);
+        } else {
+          showMessage('Por favor, selecione um arquivo CSV válido', 'error');
+          fileInfo.textContent = 'Nenhum arquivo selecionado';
+        }
+      }
+    });
+  </script>
+</body>
+
+</html>
